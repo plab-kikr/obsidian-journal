@@ -12,5 +12,6 @@ DerivedData/
 # macOS
 .DS_Store
 
-# Packaged app output (build locally via package.sh)
+# Packaged app output (build locally via package.sh / release.sh)
 *.app/
+dist/
