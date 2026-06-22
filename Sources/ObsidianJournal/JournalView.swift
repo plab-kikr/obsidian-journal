@@ -1,0 +1,124 @@
+import SwiftUI
+
+struct JournalView: View {
+    var onSaved: () -> Void = {}
+
+    @State private var text = ""
+    @State private var mood = "🙂"
+    @State private var energy = 3
+    @State private var savedFlash = false
+    @State private var showVaultError = false
+    @FocusState private var editorFocused: Bool
+
+    private let moods = ["😄", "🙂", "😐", "😔", "😫"]
+    private let prompts = [
+        "오늘 가장 고민됐던 결정 하나는?",
+        "오늘 막힌 지점과, 그때 택한 우회는?",
+        "다시 한다면 다르게 할 일 하나는?",
+        "오늘 새로 알게 된·놀란 것은?",
+        "지금 가장 신경 쓰이는(불안한) 일은?",
+        "이번 주 방향이 맞다고 느끼나? 아니면 왜?",
+        "오늘 누구와의 대화가 기억에 남나?",
+        "오늘의 나에게 잘했다고 말해줄 한 가지는?",
+    ]
+
+    private var todayPrompt: String {
+        let doy = Calendar.current.ordinality(of: .day, in: .year, for: Date()) ?? 0
+        return prompts[doy % prompts.count]
+    }
+
+    private var dateLabel: String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ko_KR")
+        f.dateFormat = "M월 d일 (E)"
+        return f.string(from: Date())
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            // 헤더: 날짜 + 기분 + 에너지
+            HStack {
+                Text(dateLabel).font(.headline)
+                Spacer()
+                HStack(spacing: 2) {
+                    ForEach(moods, id: \.self) { m in
+                        Text(m)
+                            .font(.system(size: 16))
+                            .opacity(mood == m ? 1 : 0.35)
+                            .scaleEffect(mood == m ? 1.15 : 1)
+                            .onTapGesture { mood = m }
+                    }
+                }
+            }
+
+            HStack(spacing: 6) {
+                Text("에너지").font(.caption).foregroundStyle(.secondary)
+                ForEach(1...5, id: \.self) { i in
+                    Circle()
+                        .fill(i <= energy ? Color.accentColor : Color.secondary.opacity(0.25))
+                        .frame(width: 11, height: 11)
+                        .onTapGesture { energy = i }
+                }
+            }
+
+            // 오늘의 질문 (무시 가능한 보조 프롬프트)
+            Text("💭 \(todayPrompt)")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            // 자유 일기 입력
+            TextEditor(text: $text)
+                .font(.body)
+                .focused($editorFocused)
+                .frame(minHeight: 180, maxHeight: .infinity)
+                .overlay(alignment: .topLeading) {
+                    if text.isEmpty {
+                        Text("오늘 하루, 생각, 감정을 자유롭게…")
+                            .foregroundStyle(.tertiary)
+                            .padding(.top, 8).padding(.leading, 5)
+                            .allowsHitTesting(false)
+                    }
+                }
+                .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.25)))
+
+            // 하단: 저장
+            HStack {
+                if savedFlash {
+                    Label("저장됨", systemImage: "checkmark.circle.fill")
+                        .font(.caption).foregroundStyle(.green)
+                        .transition(.opacity)
+                }
+                Spacer()
+                Button(action: save) {
+                    Text("저장  ⌘↵")
+                }
+                .keyboardShortcut(.return, modifiers: .command)
+                .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
+        .padding(14)
+        .frame(width: 380)
+        .onAppear { editorFocused = true }
+        .alert("vault를 찾을 수 없어요", isPresented: $showVaultError) {
+            Button("확인", role: .cancel) {}
+        } message: {
+            Text("~/.config/obsidian-journal/vault 파일에 Obsidian vault 절대경로를 한 줄로 적어주세요.")
+        }
+    }
+
+    private func save() {
+        let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !body.isEmpty else { return }
+        guard JournalStore.append(text: body, mood: mood, energy: energy) != nil else {
+            showVaultError = true
+            return
+        }
+        text = ""
+        withAnimation { savedFlash = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
+            withAnimation { savedFlash = false }
+            onSaved()
+        }
+    }
+}

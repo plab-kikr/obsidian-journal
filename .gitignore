@@ -1,0 +1,16 @@
+# Swift Package Manager / build artifacts
+.build/
+.swiftpm/
+Package.resolved
+
+# Xcode
+*.xcodeproj
+*.xcworkspace
+*.xcuserstate
+DerivedData/
+
+# macOS
+.DS_Store
+
+# Packaged app output (build locally via package.sh)
+*.app/
