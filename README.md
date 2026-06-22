@@ -6,6 +6,10 @@
 
 순수 SwiftUI + AppKit, 외부 의존성 0. 빌드 산출물은 단일 `.app` 번들 하나입니다.
 
+<p align="center">
+  <img src="docs/screenshot.png" alt="회고 — 메뉴바 일기 팝오버" width="320">
+</p>
+
 ## 기능
 
 - **메뉴바 상주** (`🖊`) + **전역 단축키 `⌥⌘J`** — 어디서든 즉시 팝업
