@@ -1,4 +1,5 @@
 import Foundation
+import JournalCore
 
 /// `--selftest` 로 실행. JOURNAL_VAULT 로 지정한 폴더에 두 항목을 써서
 /// 노트 생성 + # 잡생각 append + 멱등 nav 동작을 검증한다.

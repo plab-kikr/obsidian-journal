@@ -1,4 +1,5 @@
 import AppKit
+import JournalCore
 
 // GUI 없이 쓰기 로직만 검증 (CI / 수동 확인용)
 if CommandLine.arguments.contains("--selftest") {

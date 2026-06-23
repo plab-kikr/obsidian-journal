@@ -1,4 +1,5 @@
 import SwiftUI
+import JournalCore
 
 struct JournalView: View {
     var onSaved: () -> Void = {}

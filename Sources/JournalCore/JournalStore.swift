@@ -6,12 +6,12 @@ import Foundation
 ///   1. 환경변수 `JOURNAL_VAULT`
 ///   2. 설정 파일 `~/.config/obsidian-journal/vault` (절대경로 한 줄)
 ///   3. iCloud Obsidian 자동 탐지 (`~/Library/Mobile Documents/iCloud~md~obsidian/Documents` 아래 vault 가 하나면)
-enum JournalStore {
+public enum JournalStore {
     private static var home: String { NSHomeDirectory() }
 
     // MARK: - vault 해석
 
-    static func resolveVault() -> String? {
+    public static func resolveVault() -> String? {
         if let env = ProcessInfo.processInfo.environment["JOURNAL_VAULT"], !env.isEmpty {
             return env
         }
@@ -41,7 +41,7 @@ enum JournalStore {
 
     // MARK: - 날짜 유틸 (로컬 시간대)
 
-    static func todayStamp() -> String { stamp("yyyy-MM-dd") }
+    public static func todayStamp() -> String { stamp("yyyy-MM-dd") }
     static func nowHM() -> String { stamp("HH:mm") }
 
     private static func stamp(_ fmt: String) -> String {
@@ -55,7 +55,7 @@ enum JournalStore {
     // MARK: - 저장 (성공 시 파일 경로, vault 미해석/쓰기 실패 시 nil)
 
     @discardableResult
-    static func append(text: String, mood: String, energy: Int) -> String? {
+    public static func append(text: String, mood: String, energy: Int) -> String? {
         guard let vault = resolveVault() else { return nil }
         let path = (vault as NSString).appendingPathComponent(todayStamp() + ".md")
         var content = (try? String(contentsOfFile: path, encoding: .utf8)) ?? ""
