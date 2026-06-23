@@ -3,12 +3,15 @@ import JournalCore
 
 struct JournalView: View {
     var onSaved: () -> Void = {}
+    var streakProvider: () -> (Int, Set<Date>) = { (0, []) }
 
     @State private var text = ""
     @State private var mood = "🙂"
     @State private var energy = 3
     @State private var savedFlash = false
     @State private var showVaultError = false
+    @State private var streakCount = 0
+    @State private var journaledDates: Set<Date> = []
     @FocusState private var editorFocused: Bool
 
     private let moods = ["😄", "🙂", "😐", "😔", "😫"]
@@ -40,6 +43,10 @@ struct JournalView: View {
             // 헤더: 날짜 + 기분 + 에너지
             HStack {
                 Text(dateLabel).font(.headline)
+                if streakCount >= 1 {
+                    Text("🔥\(streakCount)일")
+                        .font(.subheadline).foregroundStyle(.orange)
+                }
                 Spacer()
                 HStack(spacing: 2) {
                     ForEach(moods, id: \.self) { m in
@@ -83,24 +90,48 @@ struct JournalView: View {
                 }
                 .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.25)))
 
+            VStack(alignment: .leading, spacing: 3) {
+                Text("최근 8주").font(.caption2).foregroundStyle(.secondary)
+                HStack(spacing: 3) {
+                    ForEach(Array(recentWeeks(8).enumerated()), id: \.offset) { _, week in
+                        VStack(spacing: 3) {
+                            ForEach(week, id: \.self) { day in
+                                RoundedRectangle(cornerRadius: 2)
+                                    .fill(cellColor(day))
+                                    .frame(width: 11, height: 11)
+                                    .overlay(
+                                        isToday(day)
+                                        ? RoundedRectangle(cornerRadius: 2).stroke(Color.primary, lineWidth: 1)
+                                        : nil
+                                    )
+                            }
+                        }
+                    }
+                }
+            }
+
             // 하단: 저장
             HStack {
+                Text("⌥⌘J 로 빠르게 열기")
+                    .font(.caption2).foregroundStyle(.tertiary)
                 if savedFlash {
                     Label("저장됨", systemImage: "checkmark.circle.fill")
-                        .font(.caption).foregroundStyle(.green)
-                        .transition(.opacity)
+                        .font(.caption).foregroundStyle(.green).transition(.opacity)
                 }
                 Spacer()
-                Button(action: save) {
-                    Text("저장  ⌘↵")
-                }
-                .keyboardShortcut(.return, modifiers: .command)
-                .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                Button(action: save) { Text("저장  ⌘↵") }
+                    .keyboardShortcut(.return, modifiers: .command)
+                    .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
         .padding(14)
         .frame(width: 380)
-        .onAppear { editorFocused = true }
+        .onAppear {
+            editorFocused = true
+            let snap = streakProvider()
+            streakCount = snap.0
+            journaledDates = snap.1
+        }
         .alert("vault를 찾을 수 없어요", isPresented: $showVaultError) {
             Button("확인", role: .cancel) {}
         } message: {
@@ -121,5 +152,30 @@ struct JournalView: View {
             withAnimation { savedFlash = false }
             onSaved()
         }
+    }
+
+    private func recentWeeks(_ n: Int) -> [[Date]] {
+        var cal = Calendar.current
+        cal.firstWeekday = 2  // 월요일 시작
+        let todayStart = cal.startOfDay(for: Date())
+        let comps = cal.dateComponents([.yearForWeekOfYear, .weekOfYear], from: todayStart)
+        let thisMonday = cal.date(from: comps)!
+        var weeks: [[Date]] = []
+        for w in stride(from: n - 1, through: 0, by: -1) {
+            let monday = cal.date(byAdding: .day, value: -7 * w, to: thisMonday)!
+            weeks.append((0..<7).map { cal.date(byAdding: .day, value: $0, to: monday)! })
+        }
+        return weeks
+    }
+
+    private func cellColor(_ day: Date) -> Color {
+        let start = Calendar.current.startOfDay(for: day)
+        if journaledDates.contains(start) { return .accentColor }
+        if start > Calendar.current.startOfDay(for: Date()) { return .clear }  // 미래
+        return Color.secondary.opacity(0.15)
+    }
+
+    private func isToday(_ day: Date) -> Bool {
+        Calendar.current.isDate(day, inSameDayAs: Date())
     }
 }
