@@ -28,6 +28,9 @@
 - 오늘 노트가 없으면 데일리 템플릿(`# 팔로업` / `# 일` / `# 잡생각` / `# 사이드`)으로 **자동 생성**, 직전 데일리로 가는 `🔗 ⟵ [[어제]]` 링크까지 — Obsidian 그래프에 자연스럽게 연결
 - 항목마다 `mood::` / `energy::` 인라인 필드를 남겨 나중에 **Dataview 차트**로 추이 분석 가능
 - `# 잡생각` **외 다른 섹션은 절대 건드리지 않음** — 자동 데일리 노트 생성기와 함께 써도 충돌 없음
+- **연속기록(streak) + 최근 8주 히트맵** — vault의 `mood::` 마커에서 도출(별도 상태 없음), 메뉴바 배지로 상시 표시
+- **스마트 저녁 알림** — 기본 21:00, 그날 이미 썼으면 스킵. 우클릭 메뉴에서 20/21/22시·끄기 선택
+- **단축키 인지** — `⌥⌘J` 를 팝오버·메뉴에 노출
 
 저장 형식 예시:
 
@@ -97,11 +100,19 @@ rm -f ~/Library/LaunchAgents/com.suyoung.obsidianjournal.plist
 | `JournalStore.swift` | vault 해석 + `# 잡생각` append 로직 |
 | `SelfTest.swift` | GUI 없이 쓰기 로직 검증 (`--selftest`) |
 | `package.sh` / `autostart.sh` | 빌드·패키징 / 자동 실행 등록 |
+| `Sources/JournalCore/*.swift` | 테스트 가능한 순수 로직 (vault 해석·append·streak·알림 판정·설정) |
+| `Sources/ObsidianJournal/ReminderScheduler.swift` | 알림 권한 + 인앱 타이머 |
 
 쓰기 로직 검증:
 
 ```bash
 JOURNAL_VAULT=/tmp/journal-test .build/release/ObsidianJournal --selftest
+```
+
+전체 로직 테스트:
+
+```bash
+swift test
 ```
 
 ## License
