@@ -1,7 +1,16 @@
 import SwiftUI
 import JournalCore
 
+/// 팝오버가 열릴 때마다 "오늘"을 다시 읽는다.
+/// 뷰가 앱 실행 시 한 번만 만들어지므로, 이게 없으면 날짜·질문·히트맵이 실행일에 굳는다.
+final class TodayClock: ObservableObject {
+    @Published private(set) var today = Date()
+
+    func refresh() { today = Date() }
+}
+
 struct JournalView: View {
+    @ObservedObject var clock: TodayClock
     var onSaved: () -> Void = {}
     var streakProvider: () -> (Int, Set<Date>) = { (0, []) }
 
@@ -27,7 +36,7 @@ struct JournalView: View {
     ]
 
     private var todayPrompt: String {
-        let doy = Calendar.current.ordinality(of: .day, in: .year, for: Date()) ?? 0
+        let doy = Calendar.current.ordinality(of: .day, in: .year, for: clock.today) ?? 0
         return prompts[doy % prompts.count]
     }
 
@@ -35,7 +44,7 @@ struct JournalView: View {
         let f = DateFormatter()
         f.locale = Locale(identifier: "ko_KR")
         f.dateFormat = "M월 d일 (E)"
-        return f.string(from: Date())
+        return f.string(from: clock.today)
     }
 
     var body: some View {
@@ -157,7 +166,7 @@ struct JournalView: View {
     private func recentWeeks(_ n: Int) -> [[Date]] {
         var cal = Calendar.current
         cal.firstWeekday = 2  // 월요일 시작
-        let todayStart = cal.startOfDay(for: Date())
+        let todayStart = cal.startOfDay(for: clock.today)
         let comps = cal.dateComponents([.yearForWeekOfYear, .weekOfYear], from: todayStart)
         let thisMonday = cal.date(from: comps)!
         var weeks: [[Date]] = []
@@ -171,11 +180,11 @@ struct JournalView: View {
     private func cellColor(_ day: Date) -> Color {
         let start = Calendar.current.startOfDay(for: day)
         if journaledDates.contains(start) { return .accentColor }
-        if start > Calendar.current.startOfDay(for: Date()) { return .clear }  // 미래
+        if start > Calendar.current.startOfDay(for: clock.today) { return .clear }  // 미래
         return Color.secondary.opacity(0.15)
     }
 
     private func isToday(_ day: Date) -> Bool {
-        Calendar.current.isDate(day, inSameDayAs: Date())
+        Calendar.current.isDate(day, inSameDayAs: clock.today)
     }
 }
