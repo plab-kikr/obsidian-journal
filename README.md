@@ -44,6 +44,7 @@
 
 - macOS 13 이상
 - 빌드: Xcode 또는 Swift toolchain (`swift --version`)
+- `swift test` 실행: Xcode 전체 설치 필요 (Command Line Tools 에는 XCTest 가 없다)
 
 ## 빌드 & 설치
 
@@ -109,11 +110,13 @@ rm -f ~/Library/LaunchAgents/com.suyoung.obsidianjournal.plist
 JOURNAL_VAULT=/tmp/journal-test .build/release/ObsidianJournal --selftest
 ```
 
-전체 로직 테스트:
+전체 로직 테스트 (Xcode 필요):
 
 ```bash
 swift test
 ```
+
+Command Line Tools 만 설치된 환경에서는 `no such module 'XCTest'` 로 실패한다. 이때는 위의 `--selftest` 로 쓰기 로직만 확인할 수 있다.
 
 ## License
 
