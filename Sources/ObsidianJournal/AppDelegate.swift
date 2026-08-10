@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var hotKeyRef: EventHotKeyRef?
     private let prefs = Prefs()
     private let streak = StreakStore()
+    private let clock = TodayClock()
     private var scheduler: ReminderScheduler!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -27,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         popover.contentSize = NSSize(width: 380, height: 400)
         popover.contentViewController = NSHostingController(
             rootView: JournalView(
+                clock: clock,
                 onSaved: { [weak self] in self?.closePopover(); self?.refreshStreak() },
                 streakProvider: { [weak self] in self?.streakSnapshot() ?? (0, []) }
             )
@@ -54,6 +56,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func showPopover() {
         guard let button = statusItem.button else { return }
+        clock.refresh()
         NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKeyAndOrderFront(nil)
