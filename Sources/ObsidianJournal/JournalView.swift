@@ -137,9 +137,12 @@ struct JournalView: View {
         .frame(width: 380)
         .onAppear {
             editorFocused = true
-            let snap = streakProvider()
-            streakCount = snap.0
-            journaledDates = snap.1
+            refreshStreakSnapshot()
+        }
+        .onChange(of: clock.today) { _ in
+            // 팝오버 재표시 시 clock 이 갱신되는데, NSHostingController 가 재사용되어
+            // onAppear 는 다시 안 불릴 수 있다. clock.today 변화에 맞춰 히트맵도 같이 갱신.
+            refreshStreakSnapshot()
         }
         .alert("vault를 찾을 수 없어요", isPresented: $showVaultError) {
             Button("확인", role: .cancel) {}
@@ -186,5 +189,11 @@ struct JournalView: View {
 
     private func isToday(_ day: Date) -> Bool {
         Calendar.current.isDate(day, inSameDayAs: clock.today)
+    }
+
+    private func refreshStreakSnapshot() {
+        let snap = streakProvider()
+        streakCount = snap.0
+        journaledDates = snap.1
     }
 }
