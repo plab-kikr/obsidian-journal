@@ -19,7 +19,7 @@
 
 ## 깨뜨리면 안 되는 것 (invariant)
 
-- 앱은 사용자의 실제 Obsidian vault 에 **append 만** 한다. 기존 노트 내용을 덮어쓰거나 재작성하지 않는다. `JournalStore.swift` 의 `# 잡생각` 헤딩 아래 추가 로직을 바꿀 때는 기존 파일이 온전한지 반드시 확인한다.
+- 앱은 사용자의 실제 Obsidian vault 에 **의미상 append 만** 한다. 다만 구현은 O_APPEND 가 아니다. `JournalStore.append` 는 파일 전체를 읽어 메모리에서 고친 뒤 `content.write(toFile:atomically:)` 로 통째로 다시 쓴다(`JournalStore.swift:61-68`). 손상이 일어날 수 있는 지점이 바로 여기다. `# 잡생각` 헤딩 삽입 로직을 바꿀 때는 재작성된 내용에 기존 노트가 전부 남아 있는지 확인한다. 사용자의 실제 일기라 복구할 방법이 없다.
 - streak 과 히트맵은 별도 상태 파일 없이 vault 의 `mood::` 마커에서 도출한다. 캐시나 상태 파일을 새로 만들지 않는다. 이 레포는 vault 를 단일 진실 원천으로 삼는다.
 
 ## 릴리스
